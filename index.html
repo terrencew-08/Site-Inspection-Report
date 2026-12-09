@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lighting Report" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Lighting Consultant Site Inspection Report</title>
+
+  <!-- jsPDF & PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f172a;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--primary);
+      color: #fff;
+      padding: calc(12px + var(--safe-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-light {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px 16px calc(120px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea,
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.4;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    /* Color Swatches */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .swatch.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+    }
+
+    /* Touch Pan/Zoom Viewport (Key Plan & Site Photos) */
+    .plan-viewport,
+    .photo-viewport {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .plan-viewport img,
+    .photo-viewport img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      pointer-events: none;
+      max-width: none;
+    }
+
+    .plan-crosshair {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .plan-crosshair::before,
+    .plan-crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(220, 38, 38, 0.55);
+    }
+
+    .plan-crosshair::before {
+      width: 18px;
+      height: 2px;
+    }
+
+    .plan-crosshair::after {
+      width: 2px;
+      height: 18px;
+    }
+
+    /* Observation Item */
+    .obs-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .obs-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .photo-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .photo-card-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .photo-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .custom-field-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 34px;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(32px + var(--safe-bottom));
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .bottom-bar .inner {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .bottom-bar button {
+      flex: 1;
+      padding: 12px 14px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: calc(76px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lighting Inspection Report</h1>
+    <div class="header-actions">
+      <button type="button" class="btn-light btn-sm" id="btnResetAll">清空重設</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 專案基本資料與 PDF 樣式設定 -->
+    <section class="card">
+      <div class="card-title">Project Info &amp; PDF Style</div>
+      <div class="grid-2">
+        <label class="field">
+          Project Name 專案名稱
+          <input type="text" id="projectName" placeholder="e.g. Central Flagship Store Lighting Audit" />
+        </label>
+        <label class="field">
+          Inspection Date 巡檢日期
+          <input type="date" id="inspectionDate" />
+        </label>
+        <label class="field">
+          Location / Area 區域
+          <input type="text" id="projectLocation" placeholder="e.g. Level 1 Retail &amp; Feature Wall" />
+        </label>
+        <label class="field">
+          Prepared By 顧問
+          <input type="text" id="preparedBy" placeholder="Lighting Consultant" />
+        </label>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label class="field">
+          ISSUE / RECOMMENDATION 卡片底色
+          <div class="color-row" id="recColorSwatches">
+            <button type="button" class="swatch" data-bg="#f8fafc" data-border="#bfdbfe" style="background:#f8fafc;" title="淺灰藍"></button>
+            <button type="button" class="swatch" data-bg="#ffffff" data-border="#cbd5e1" style="background:#ffffff;" title="純白"></button>
+            <button type="button" class="swatch" data-bg="#eff6ff" data-border="#93c5fd" style="background:#eff6ff;" title="淺天藍"></button>
+            <button type="button" class="swatch" data-bg="#fefce8" data-border="#fde047" style="background:#fefce8;" title="暖米黃"></button>
+            <button type="button" class="swatch" data-bg="#f0fdf4" data-border="#86efac" style="background:#f0fdf4;" title="柔和綠"></button>
+            <input type="color" id="recCustomColor" value="#f8fafc" style="width:36px;height:30px;padding:0;border:none;background:none;cursor:pointer;" title="自訂底色" />
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Base Plan / Key Plan 上傳 -->
+    <section class="card">
+      <div class="card-title">
+        <span>Key Plan Base Drawing (支援圖片或 PDF)</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-outline btn-sm" id="btnUploadPlan">匯入平面圖 / PDF</button>
+          <button type="button" class="btn-danger btn-sm" id="btnClearPlan" style="display:none;">移除</button>
+        </div>
+      </div>
+      <input type="file" id="basePlanInput" class="hidden-input" accept="image/*,application/pdf,.pdf" />
+      <div id="basePlanStatus" style="font-size:13px;color:var(--muted);">
+        尚未匯入平面圖。匯入後可在下方每筆 Observation 獨立拖曳/雙指縮放定位 Key Plan 視角。
+      </div>
+    </section>
+
+    <!-- Observations List -->
+    <div id="observationsContainer" style="display:flex;flex-direction:column;gap:16px;"></div>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="inner">
+      <button type="button" class="btn-outline" id="btnAddObs">＋ 新增 Observation</button>
+      <button type="button" class="btn-primary" id="btnExportPdf">匯出 A4 橫向 PDF</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'lighting_inspection_report_v4';
+
+      let state = {
+        projectName: '',
+        date: new Date().toISOString().slice(0, 10),
+        location: '',
+        preparedBy: '',
+        recBgHex: '#f8fafc',
+        recBorderHex: '#bfdbfe',
+        basePlan: null,
+        observations: []
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function hexToRgb(hex) {
+        const clean = (hex || '#f8fafc').replace('#', '');
+        const full = clean.length === 3
+          ? clean.split('').map((c) => c + c).join('')
+          : clean.padEnd(6, '0');
+        const num = parseInt(full, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      // 相容舊資料：若 photos 裡是字串就轉成 { src, transform }
+      function normalizePhotoItem(item) {
+        if (typeof item === 'string') {
+          return { src: item, transform: { x: 0, y: 0, scale: 1, fitted: false } };
+        }
+        return {
+          src: item && item.src ? item.src : '',
+          transform: Object.assign({ x: 0, y: 0, scale: 1, fitted: false }, item && item.transform)
+        };
+      }
+
+      function createDefaultObservation() {
+        return {
+          id: 'obs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: '',
+          zone: '',
+          photos: [],
+          issue: '',
+          remark: '',
+          customFields: [
+            { label: 'Recommendation', value: '' }
+          ],
+          planTransform: { x: 0, y: 0, scale: 1, fitted: false }
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('LocalStorage quota warning:', e);
+          showToast('提醒：圖片較多，瀏覽器快取已滿，請及時匯出 PDF');
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = Object.assign(state, parsed);
+          }
+        } catch (e) {
+          console.error(e);
+        }
+        if (!Array.isArray(state.observations) || state.observations.length === 0) {
+          state.observations = [createDefaultObservation()];
+        } else {
+          state.observations.forEach((o) => {
+            o.planTransform = Object.assign({ x: 0, y: 0, scale: 1, fitted: false }, o.planTransform);
+            o.photos = (o.photos || []).map(normalizePhotoItem);
+          });
+        }
+      }
+
+      // ===== 支援圖片與 PDF 轉 DataURL =====
+      async function pdfFirstPageToDataUrl(file, scale = 1.5) {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF.js 尚未載入完成，請確認網路連線');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        return canvas.toDataURL('image/jpeg', 0.85);
+      }
+
+      function compressImageFile(file, maxDim = 1400, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function fileToSupportedDataUrl(file) {
+        const isPdf =
+          file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+        if (isPdf) {
+          return await pdfFirstPageToDataUrl(file, 1.5);
+        }
+        return await compressImageFile(file, 1400, 0.78);
+      }
+
+      // ===== 通用觸控與滑鼠手勢（Key Plan 與 Site Photo 共用） =====
+      function bindPanZoomGestures(viewportEl, imgEl, transformObj, options = {}) {
+        if (!transformObj) return;
+        const fitMode = options.fitMode || 'contain';
+
+        function fitToViewport() {
+          const vw = viewportEl.clientWidth || 300;
+          const vh = viewportEl.clientHeight || 220;
+          const nw = imgEl.naturalWidth || vw;
+          const nh = imgEl.naturalHeight || vh;
+          const s = fitMode === 'cover'
+            ? Math.max(vw / nw, vh / nh)
+            : Math.min(vw / nw, vh / nh);
+          transformObj.scale = s;
+          transformObj.x = (vw - nw * s) / 2;
+          transformObj.y = (vh - nh * s) / 2;
+          transformObj.fitted = true;
+          saveState();
+        }
+
+        function applyTransform() {
+          const { x, y, scale } = transformObj;
+          imgEl.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        }
+
+        imgEl.onload = () => {
+          if (!transformObj.fitted) {
+            fitToViewport();
+          }
+          applyTransform();
+        };
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+          if (!transformObj.fitted) {
+            fitToViewport();
+          }
+          applyTransform();
+        }
+
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let initialPinchDist = 0;
+        let initialScale = 1;
+        let pinchCenter = { x: 0, y: 0 };
+
+        viewportEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            isDragging = true;
+            startX = e.touches[0].clientX - transformObj.x;
+            startY = e.touches[0].clientY - transformObj.y;
+          } else if (e.touches.length === 2) {
+            isDragging = false;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            initialPinchDist = Math.hypot(dx, dy);
+            initialScale = transformObj.scale;
+            const rect = viewportEl.getBoundingClientRect();
+            pinchCenter = {
+              x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left,
+              y: (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top
+            };
+          }
+        }, { passive: true });
+
+        viewportEl.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 1 && isDragging) {
+            transformObj.x = e.touches[0].clientX - startX;
+            transformObj.y = e.touches[0].clientY - startY;
+            applyTransform();
+          } else if (e.touches.length === 2 && initialPinchDist > 0) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            const nextScale = Math.min(8, Math.max(0.15, initialScale * (dist / initialPinchDist)));
+            const ratio = nextScale / transformObj.scale;
+            transformObj.x = pinchCenter.x - (pinchCenter.x - transformObj.x) * ratio;
+            transformObj.y = pinchCenter.y - (pinchCenter.y - transformObj.y) * ratio;
+            transformObj.scale = nextScale;
+            applyTransform();
+          }
+        }, { passive: true });
+
+        viewportEl.addEventListener('touchend', () => {
+          isDragging = false;
+          initialPinchDist = 0;
+          saveState();
+        });
+
+        viewportEl.addEventListener('mousedown', (e) => {
+          isDragging = true;
+          startX = e.clientX - transformObj.x;
+          startY = e.clientY - transformObj.y;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isDragging) return;
+          transformObj.x = e.clientX - startX;
+          transformObj.y = e.clientY - startY;
+          applyTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (isDragging) {
+            isDragging = false;
+            saveState();
+          }
+        });
+
+        viewportEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const rect = viewportEl.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          const factor = e.deltaY < 0 ? 1.12 : 0.9;
+          const nextScale = Math.min(8, Math.max(0.15, transformObj.scale * factor));
+          const ratio = nextScale / transformObj.scale;
+          transformObj.x = cx - (cx - transformObj.x) * ratio;
+          transformObj.y = cy - (cy - transformObj.y) * ratio;
+          transformObj.scale = nextScale;
+          applyTransform();
+          saveState();
+        }, { passive: false });
+
+        return { fitToViewport, applyTransform };
+      }
+
+      // ===== 渲染 UI =====
+      function render() {
+        document.getElementById('projectName').value = state.projectName || '';
+        document.getElementById('inspectionDate').value = state.date || '';
+        document.getElementById('projectLocation').value = state.location || '';
+        document.getElementById('preparedBy').value = state.preparedBy || '';
+        document.getElementById('recCustomColor').value = state.recBgHex || '#f8fafc';
+
+        document.querySelectorAll('#recColorSwatches .swatch').forEach((sw) => {
+          sw.classList.toggle('active', sw.dataset.bg.toLowerCase() === (state.recBgHex || '').toLowerCase());
+        });
+
+        const planStatus = document.getElementById('basePlanStatus');
+        const btnClearPlan = document.getElementById('btnClearPlan');
+        if (state.basePlan) {
+          planStatus.textContent = '已載入平面圖（可於下方各 Observation 獨立拖曳/雙指縮放定位 Key Plan 視角）。';
+          btnClearPlan.style.display = 'inline-flex';
+        } else {
+          planStatus.textContent = '尚未匯入平面圖。匯入後可在下方每筆 Observation 獨立拖曳/雙指縮放定位 Key Plan 視角。';
+          btnClearPlan.style.display = 'none';
+        }
+
+        const container = document.getElementById('observationsContainer');
+        container.innerHTML = '';
+
+        state.observations.forEach((obs, idx) => {
+          obs.photos = (obs.photos || []).map(normalizePhotoItem);
+
+          const card = document.createElement('section');
+          card.className = 'card';
+
+          card.innerHTML = `
+            <div class="obs-header">
+              <span class="obs-badge">OBSERVATION ${String(idx + 1).padStart(2, '0')}</span>
+              <button type="button" class="btn-danger btn-sm btn-del-obs">刪除</button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field">
+                Title / Subject 項目名稱
+                <input type="text" class="inp-title" placeholder="e.g. Cove LED Strip Glare &amp; Hotspots" />
+              </label>
+              <label class="field">
+                Zone / Grid 位置
+                <input type="text" class="inp-zone" placeholder="e.g. Zone A / Cashier Counter" />
+              </label>
+            </div>
+
+            <div style="margin-top:12px;">
+              <div style="font-size:13px;font-weight:600;color:#334155;margin-bottom:8px;">
+                Site Photos 現場照片（支援相片與 PDF，可單指拖曳／雙指縮放）
+              </div>
+              <button type="button" class="btn-outline btn-add-photo" style="width:100%;padding:12px 14px;font-size:14px;">
+                ＋ 匯入相片 / PDF
+              </button>
+              <input type="file" class="hidden-input inp-photo-file" accept="image/*,application/pdf,.pdf" multiple />
+              <div class="photo-items-list"></div>
+            </div>
+
+            ${state.basePlan ? `
+              <div style="margin-top:14px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+                  <span style="font-size:13px;font-weight:600;color:#334155;">Key Plan 定位（單指拖曳、雙指縮放，紅十字為中心點）</span>
+                  <button type="button" class="btn-outline btn-sm btn-reset-plan">重設視角</button>
+                </div>
+                <div class="plan-viewport">
+                  <img src="${state.basePlan}" alt="Key Plan" />
+                  <div class="plan-crosshair"></div>
+                </div>
+              </div>
+            ` : ''}
+
+            <div style="margin-top:12px;">
+              <label class="field">
+                ISSUE 現場問題描述
+                <textarea class="inp-issue" placeholder="描述燈具眩光、色溫偏差、照度不足或安裝細節問題..."></textarea>
+              </label>
+            </div>
+
+            <div style="margin-top:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:13px;font-weight:600;color:#334155;">RECOMMENDATION / 自訂欄位</span>
+                <button type="button" class="btn-outline btn-sm btn-add-cf">＋ 新增欄位</button>
+              </div>
+              <div class="custom-fields-list"></div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <label class="field">
+                Remark 備註（選填）
+                <input type="text" class="inp-remark" placeholder="額外補充說明..." />
+              </label>
+            </div>
+          `;
+
+          const inpTitle = card.querySelector('.inp-title');
+          const inpZone = card.querySelector('.inp-zone');
+          const inpIssue = card.querySelector('.inp-issue');
+          const inpRemark = card.querySelector('.inp-remark');
+
+          inpTitle.value = obs.title || '';
+          inpZone.value = obs.zone || '';
+          inpIssue.value = obs.issue || '';
+          inpRemark.value = obs.remark || '';
+
+          inpTitle.addEventListener('input', (e) => { obs.title = e.target.value; saveState(); });
+          inpZone.addEventListener('input', (e) => { obs.zone = e.target.value; saveState(); });
+          inpIssue.addEventListener('input', (e) => { obs.issue = e.target.value; saveState(); });
+          inpRemark.addEventListener('input', (e) => { obs.remark = e.target.value; saveState(); });
+
+          // 刪除 Observation
+          card.querySelector('.btn-del-obs').addEventListener('click', () => {
+            if (state.observations.length <= 1) {
+              state.observations = [createDefaultObservation()];
+            } else {
+              state.observations.splice(idx, 1);
+            }
+            saveState();
+            render();
+          });
+
+          // 相片與 PDF 匯入
+          const photoInput = card.querySelector('.inp-photo-file');
+          card.querySelector('.btn-add-photo').addEventListener('click', () => photoInput.click());
+          photoInput.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            showToast('處理檔案中...');
+            for (const f of files) {
+              try {
+                const dataUrl = await fileToSupportedDataUrl(f);
+                obs.photos.push({
+                  src: dataUrl,
+                  transform: { x: 0, y: 0, scale: 1, fitted: false }
+                });
+              } catch (err) {
+                console.error(err);
+                showToast(`無法讀取：${f.name}`);
+              }
+            }
+            photoInput.value = '';
+            saveState();
+            render();
+            showToast('相片已加入');
+          });
+
+          // Site Photos 列表（每張皆支援拖曳/縮放與重設）
+          const photoListEl = card.querySelector('.photo-items-list');
+          obs.photos.forEach((pItem, pIdx) => {
+            const itemBox = document.createElement('div');
+            itemBox.className = 'photo-card-item';
+            itemBox.innerHTML = `
+              <div class="photo-card-top">
+                <span>PHOTO ${pIdx + 1}</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn-outline btn-sm btn-reset-photo">重設視角</button>
+                  <button type="button" class="btn-danger btn-sm btn-del-photo">移除</button>
+                </div>
+              </div>
+              <div class="photo-viewport">
+                <img src="${pItem.src}" alt="Site Photo ${pIdx + 1}" />
+              </div>
+            `;
+
+            const pVp = itemBox.querySelector('.photo-viewport');
+            const pImg = pVp.querySelector('img');
+            const ctrl = bindPanZoomGestures(pVp, pImg, pItem.transform, { fitMode: 'contain' });
+
+            itemBox.querySelector('.btn-reset-photo').addEventListener('click', () => {
+              pItem.transform.fitted = false;
+              if (ctrl) {
+                ctrl.fitToViewport();
+                ctrl.applyTransform();
+              }
+            });
+
+            itemBox.querySelector('.btn-del-photo').addEventListener('click', () => {
+              obs.photos.splice(pIdx, 1);
+              saveState();
+              render();
+            });
+
+            photoListEl.appendChild(itemBox);
+          });
+
+          // Key Plan 視角手勢
+          if (state.basePlan) {
+            const vp = card.querySelector('.plan-viewport');
+            const img = vp.querySelector('img');
+            const planCtrl = bindPanZoomGestures(vp, img, obs.planTransform, { fitMode: 'contain' });
+            card.querySelector('.btn-reset-plan').addEventListener('click', () => {
+              obs.planTransform.fitted = false;
+              if (planCtrl) {
+                planCtrl.fitToViewport();
+                planCtrl.applyTransform();
+              }
+            });
+          }
+
+          // 自訂欄位（預設含 Recommendation）
+          const cfList = card.querySelector('.custom-fields-list');
+          (obs.customFields || []).forEach((cf, cIdx) => {
+            const row = document.createElement('div');
+            row.className = 'custom-field-row';
+            row.innerHTML = `
+              <input type="text" class="cf-lbl" placeholder="欄位名稱" />
+              <input type="text" class="cf-val" placeholder="輸入建議或內容..." />
+              <button type="button" class="btn-danger btn-sm" style="padding:8px 0;">×</button>
+            `;
+            const lblEl = row.querySelector('.cf-lbl');
+            const valEl = row.querySelector('.cf-val');
+            lblEl.value = cf.label || '';
+            valEl.value = cf.value || '';
+            lblEl.addEventListener('input', (e) => { cf.label = e.target.value; saveState(); });
+            valEl.addEventListener('input', (e) => { cf.value = e.target.value; saveState(); });
+            row.querySelector('button').addEventListener('click', () => {
+              obs.customFields.splice(cIdx, 1);
+              saveState();
+              render();
+            });
+            cfList.appendChild(row);
+          });
+
+          card.querySelector('.btn-add-cf').addEventListener('click', () => {
+            obs.customFields.push({ label: 'Recommendation', value: '' });
+            saveState();
+            render();
+          });
+
+          container.appendChild(card);
+        });
+      }
+
+      // ===== PDF 繪圖輔助函式 =====
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawRoundedCard(doc, x, y, w, h, r, fillRgb, strokeRgb) {
+        if (fillRgb) {
+          doc.setFillColor(fillRgb[0], fillRgb[1], fillRgb[2]);
+        }
+        if (strokeRgb) {
+          doc.setDrawColor(strokeRgb[0], strokeRgb[1], strokeRgb[2]);
+          doc.setLineWidth(0.32);
+        }
+        const style = fillRgb && strokeRgb ? 'FD' : fillRgb ? 'F' : 'D';
+        doc.roundedRect(x, y, w, h, r, r, style);
+      }
+
+      function renderSlideTextBlock(text, widthMm, fontSizePt, options = {}) {
+        const pxPerMm = 11.811;
+        const canvasW = Math.max(20, Math.round(widthMm * pxPerMm));
+        const fontPx = Math.round((fontSizePt / 72) * 300);
+        const lineHeightRatio = options.lineHeightRatio || 1.25;
+        const lineHeightPx = Math.round(fontPx * lineHeightRatio);
+        const maxLines = options.maxLines || 3;
+        const fontWeight = options.bold ? '700' : '400';
+        const fontFamily = `${fontWeight} ${fontPx}px -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif`;
+
+        const measureCanvas = document.createElement('canvas');
+        const mCtx = measureCanvas.getContext('2d');
+        mCtx.font = fontFamily;
+
+        const rawLines = String(text || '').split(/\r?\n/);
+        const lines = [];
+
+        for (const raw of rawLines) {
+          if (raw === '') {
+            lines.push('');
+            continue;
+          }
+          let current = '';
+          for (const ch of raw) {
+            const test = current + ch;
+            if (mCtx.measureText(test).width > canvasW - 4 && current.length > 0) {
+              lines.push(current);
+              current = ch;
+            } else {
+              current = test;
+            }
+          }
+          if (current) lines.push(current);
+        }
+
+        const clipped = lines.slice(0, maxLines);
+        if (lines.length > maxLines && clipped.length > 0) {
+          clipped[clipped.length - 1] = clipped[clipped.length - 1].replace(/.$/, '…');
+        }
+
+        const totalLines = Math.max(1, clipped.length);
+        const canvasH = Math.max(lineHeightPx, totalLines * lineHeightPx + 4);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        ctx.font = fontFamily;
+        ctx.fillStyle = options.color || '#0f172a';
+        ctx.textBaseline = 'top';
+
+        clipped.forEach((line, i) => {
+          ctx.fillText(line, 0, i * lineHeightPx + 2);
+        });
+
+        return {
+          dataUrl: canvas.toDataURL('image/png'),
+          heightMm: canvasH / pxPerMm
+        };
+      }
+
+     // 圓角裁切＋細邊框繪製相片（嚴格等比例不變形，支援使用者拖曳縮放 transform）
+function drawFittedPhoto(doc, dataUrl, boxX, boxY, boxW, boxH, options = {}) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const pxPerMm = 6.5;
+      const cw = Math.max(20, Math.round(boxW * pxPerMm));
+      const ch = Math.max(20, Math.round(boxH * pxPerMm));
+      const radiusPx = Math.round((options.radiusMm ?? 2.2) * pxPerMm);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      roundRectPath(ctx, 0, 0, cw, ch, radiusPx);
+      ctx.fill();
+
+      ctx.save();
+      roundRectPath(ctx, 0, 0, cw, ch, radiusPx);
+      ctx.clip();
+
+      const t = options.transform;
+      if (t && t.fitted && Number.isFinite(t.scale) && img.width > 0 && img.height > 0) {
+        const refW = options.refViewportW || 340;
+        const refH = options.refViewportH || 220;
+        const refFitScale = Math.min(refW / img.width, refH / img.height) || 1;
+        const userZoom = t.scale / refFitScale;
+
+        const boxFitScale = Math.min(cw / img.width, ch / img.height);
+        const finalImgScale = boxFitScale * userZoom;
+
+        const baseDrawW = img.width * boxFitScale;
+        const baseDrawH = img.height * boxFitScale;
+        const baseX = (cw - baseDrawW) / 2;
+        const baseY = (ch - baseDrawH) / 2;
+
+        const panX = (t.x - (refW - img.width * t.scale) / 2) * (cw / refW);
+        const panY = (t.y - (refH - img.height * t.scale) / 2) * (ch / refH);
+
+        const drawW = img.width * finalImgScale;
+        const drawH = img.height * finalImgScale;
+        const drawX = baseX + (baseDrawW - drawW) / 2 + panX;
+        const drawY = baseY + (baseDrawH - drawH) / 2 + panY;
+
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      } else {
+        const imgRatio = img.width / img.height;
+        const boxRatio = cw / ch;
+        let drawW, drawH, drawX, drawY;
+
+        if (options.fit === 'cover') {
+          if (imgRatio > boxRatio) {
+            drawH = ch;
+            drawW = ch * imgRatio;
+          } else {
+            drawW = cw;
+            drawH = cw / imgRatio;
+          }
+        } else {
+          if (imgRatio > boxRatio) {
+            drawW = cw;
+            drawH = cw / imgRatio;
+          } else {
+            drawH = ch;
+            drawW = ch * imgRatio;
+          }
+        }
+        drawX = (cw - drawW) / 2;
+        drawY = (ch - drawH) / 2;
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+      }
+      ctx.restore();
+
+      if (options.border !== false) {
+        ctx.strokeStyle = options.borderColor || '#cbd5e1';
+        ctx.lineWidth = Math.max(1.5, Math.round(0.28 * pxPerMm));
+        roundRectPath(ctx, 1, 1, cw - 2, ch - 2, radiusPx);
+        ctx.stroke();
+      }
+
+      const jpgUrl = canvas.toDataURL('image/jpeg', 0.75);
+      doc.addImage(jpgUrl, 'JPEG', boxX, boxY, boxW, boxH);
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = dataUrl;
+  });
+}
+
+      // 依手勢縮放位置裁切 Key Plan 快照
+      function renderBasePlanSnapshot(basePlanUrl, transform) {
+        return new Promise((resolve) => {
+          if (!basePlanUrl) return resolve(null);
+          const img = new Image();
+          img.onload = () => {
+            const vw = 300;
+            const vh = 220;
+            const outScale = 2.5;
+            const canvas = document.createElement('canvas');
+            canvas.width = vw * outScale;
+            canvas.height = vh * outScale;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const t = transform || { x: 0, y: 0, scale: 1 };
+            ctx.save();
+            ctx.scale(outScale, outScale);
+            ctx.translate(t.x, t.y);
+            ctx.scale(t.scale, t.scale);
+            ctx.drawImage(img, 0, 0);
+            ctx.restore();
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 16, cy);
+            ctx.lineTo(cx + 16, cy);
+            ctx.moveTo(cx, cy - 16);
+            ctx.lineTo(cx, cy + 16);
+            ctx.stroke();
+
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.onerror = () => resolve(null);
+          img.src = basePlanUrl;
+        });
+      }
+
+      async function loadLocalLogoDataUrl(path = './logo.jpg') {
+        try {
+          const resp = await fetch(path);
+          if (!resp.ok) return '';
+          const blob = await resp.blob();
+          return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        } catch (e) {
+          console.warn('Logo 載入略過:', e);
+          return '';
+        }
+      }
+
+      // ===== 匯出 A4 橫向顧問簡報 PDF =====
+      document.getElementById('btnExportPdf').addEventListener('click', async () => {
+        try {
+          if (!window.jspdf || !window.jspdf.jsPDF) {
+            showToast('jsPDF 尚未載入完成');
+            return;
+          }
+          showToast('正在產生 A4 橫向顧問簡報 PDF...');
+
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: 'landscape',
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          const pageW = 297;
+          const pageH = 210;
+          const marginX = 12;
+          const topY = 10;
+          const contentW = pageW - marginX * 2;
+
+          const logoDataUrl = await loadLocalLogoDataUrl('./logo.jpg');
+          const hasBasePlan = Boolean(state.basePlan);
+          const hasLogo = Boolean(logoDataUrl);
+
+          const keyPlanW = 50;
+          const keyPlanBoxH = 31;
+          const keyPlanX = pageW - marginX - keyPlanW;
+
+          const logoW = 30;
+          const logoH = 14;
+          const logoX = hasBasePlan ? (keyPlanX - logoW - 4) : (pageW - marginX - logoW);
+
+          const rightOccupiedW =
+            (hasBasePlan ? keyPlanW + 6 : 0) +
+            (hasLogo ? logoW + (hasBasePlan ? 4 : 6) : 0);
+          const headerLeftW = rightOccupiedW > 0 ? contentW - rightOccupiedW : contentW;
+
+          const recBgRgb = hexToRgb(state.recBgHex || '#f8fafc');
+          const recBorderRgb = hexToRgb(state.recBorderHex || '#bfdbfe');
+
+          for (let i = 0; i < state.observations.length; i++) {
+            if (i > 0) doc.addPage('a4', 'landscape');
+            const p = state.observations[i];
+            const photos = (p.photos || []).map(normalizePhotoItem).slice(0, 4);
+
+            // 1. 頂部標題區塊
+            const projLine = [state.projectName, state.location, state.date].filter(Boolean).join('  |  ');
+            const metaBlock = renderSlideTextBlock(
+              projLine || 'LIGHTING SITE INSPECTION REPORT',
+              headerLeftW,
+              8.5,
+              { bold: true, color: '#64748b', maxLines: 1 }
+            );
+            doc.addImage(metaBlock.dataUrl, 'PNG', marginX, topY, headerLeftW, metaBlock.heightMm);
+
+            const obsTitleText = `OBSERVATION ${String(i + 1).padStart(2, '0')}${p.title ? ' — ' + p.title : ''}`;
+            const titleBlock = renderSlideTextBlock(obsTitleText, headerLeftW, 14.5, {
+              bold: true,
+              color: '#0f172a',
+              maxLines: 1
+            });
+            const titleY = topY + metaBlock.heightMm + 1.2;
+            doc.addImage(titleBlock.dataUrl, 'PNG', marginX, titleY, headerLeftW, titleBlock.heightMm);
+
+            const zoneText = p.zone ? `Location / Zone: ${p.zone}` : (state.preparedBy ? `Consultant: ${state.preparedBy}` : ' ');
+            const subBlock = renderSlideTextBlock(zoneText, headerLeftW, 9.5, {
+              bold: false,
+              color: '#475569',
+              maxLines: 1
+            });
+            const subY = titleY + titleBlock.heightMm + 1.0;
+            doc.addImage(subBlock.dataUrl, 'PNG', marginX, subY, headerLeftW, subBlock.heightMm);
+
+            // 2. 右上角獨立 KEY PLAN（無外框）與同資料夾 LOGO
+            let headerBottomY = subY + subBlock.heightMm + 2.5;
+            if (hasBasePlan) {
+              const kpTitle = renderSlideTextBlock('KEY PLAN', keyPlanW, 7.5, {
+                bold: true,
+                color: '#475569',
+                maxLines: 1
+              });
+              doc.addImage(kpTitle.dataUrl, 'PNG', keyPlanX, topY, keyPlanW, kpTitle.heightMm);
+
+              const kpImgY = topY + kpTitle.heightMm + 0.8;
+              const bpSnap = await renderBasePlanSnapshot(state.basePlan, p.planTransform);
+              if (bpSnap) {
+                await drawFittedPhoto(doc, bpSnap, keyPlanX, kpImgY, keyPlanW, keyPlanBoxH, {
+                  fit: 'cover',
+                  radiusMm: 1.8,
+                  border: false
+                });
+              }
+              headerBottomY = Math.max(headerBottomY, kpImgY + keyPlanBoxH + 2.5);
+            }
+
+            if (hasLogo) {
+              await drawFittedPhoto(doc, logoDataUrl, logoX, topY, logoW, logoH, {
+                fit: 'contain',
+                radiusMm: 1.0,
+                border: false
+              });
+              headerBottomY = Math.max(headerBottomY, topY + logoH + 2.5);
+            }
+
+           // 3. 現場相片區域（1張置中不變形、2張並排、3張橫向並排、4張 2x2）
+const photoFrameY = headerBottomY;
+const photoFrameH = 114;
+const photoGap = 2.6;
+
+if (photos.length === 0) {
+  drawRoundedCard(doc, marginX, photoFrameY, contentW, photoFrameH, 2.5, [248, 250, 252], [203, 213, 225]);
+  const emptyTxt = renderSlideTextBlock('No Site Photos Attached', contentW, 10, {
+    color: '#94a3b8',
+    maxLines: 1
+  });
+  doc.addImage(emptyTxt.dataUrl, 'PNG', marginX + 6, photoFrameY + photoFrameH / 2 - 2, contentW - 12, emptyTxt.heightMm);
+} else if (photos.length === 1) {
+  await drawFittedPhoto(doc, photos[0].src, marginX, photoFrameY, contentW, photoFrameH, {
+    fit: 'contain',
+    radiusMm: 2.5,
+    border: true,
+    transform: photos[0].transform
+  });
+} else if (photos.length === 2) {
+  const cellW = (contentW - photoGap) / 2;
+  for (let k = 0; k < 2; k++) {
+    await drawFittedPhoto(doc, photos[k].src, marginX + k * (cellW + photoGap), photoFrameY, cellW, photoFrameH, {
+      fit: 'contain',
+      radiusMm: 2.5,
+      border: true,
+      transform: photos[k].transform
+    });
+  }
+} else if (photos.length === 3) {
+  const cellW = (contentW - photoGap * 2) / 3;
+  for (let k = 0; k < 3; k++) {
+    await drawFittedPhoto(doc, photos[k].src, marginX + k * (cellW + photoGap), photoFrameY, cellW, photoFrameH, {
+      fit: 'contain',
+      radiusMm: 2.5,
+      border: true,
+      transform: photos[k].transform
+    });
+  }
+} else {
+  const cellW = (contentW - photoGap) / 2;
+  const cellH = (photoFrameH - photoGap) / 2;
+  for (let k = 0; k < 4; k++) {
+    const col = k % 2;
+    const row = Math.floor(k / 2);
+    await drawFittedPhoto(
+      doc,
+      photos[k].src,
+      marginX + col * (cellW + photoGap),
+      photoFrameY + row * (cellH + photoGap),
+      cellW,
+      cellH,
+      { fit: 'contain', radiusMm: 2.5, border: true, transform: photos[k].transform }
+    );
+  }
+}
+
+            // 4. ISSUE 與 RECOMMENDATION 卡片
+            const recFields = (p.customFields || []).filter(
+              (cf) => /recommend/i.test(cf.label) || /建議/.test(cf.label)
+            );
+            const otherCustom = (p.customFields || []).filter(
+              (cf) => !(/recommend/i.test(cf.label) || /建議/.test(cf.label))
+            );
+
+            const recParts = [];
+            recFields.forEach((rf) => {
+              if (rf.value && rf.value.trim()) recParts.push(rf.value.trim());
+            });
+            if (p.remark && p.remark.trim()) {
+              recParts.push(`Remark: ${p.remark.trim()}`);
+            }
+            otherCustom.forEach((oc) => {
+              if (oc.value && oc.value.trim()) recParts.push(`${oc.label}: ${oc.value.trim()}`);
+            });
+
+            const recText = recParts.length > 0 ? recParts.join('  |  ') : '—';
+            const afterPhotoY = photoFrameY + photoFrameH + 3.0;
+
+            const cardPadX = 3.5;
+            const cardPadY = 2.0;
+            const innerTextW = contentW - cardPadX * 2;
+
+            const issueLbl = renderSlideTextBlock('ISSUE', innerTextW, 8.5, {
+              bold: true,
+              color: '#0f172a',
+              maxLines: 1
+            });
+            const issueVal = renderSlideTextBlock(p.issue || '—', innerTextW, 9.5, {
+              bold: false,
+              color: '#334155',
+              lineHeightRatio: 1.26,
+              maxLines: 2
+            });
+
+            const recLbl = renderSlideTextBlock('RECOMMENDATION', innerTextW, 8.5, {
+              bold: true,
+              color: '#1d4ed8',
+              maxLines: 1
+            });
+            const recVal = renderSlideTextBlock(recText, innerTextW, 9.5, {
+              bold: false,
+              color: '#1e293b',
+              lineHeightRatio: 1.26,
+              maxLines: 2
+            });
+
+            const remainingH = pageH - afterPhotoY - 6.0;
+            const cardGap = 2.2;
+            const fixedBoxH = Math.max(16, (remainingH - cardGap) / 2);
+
+            drawRoundedCard(doc, marginX, afterPhotoY, contentW, fixedBoxH, 2.5, recBgRgb, recBorderRgb);
+            doc.addImage(issueLbl.dataUrl, 'PNG', marginX + cardPadX, afterPhotoY + cardPadY, innerTextW, issueLbl.heightMm);
+            doc.addImage(issueVal.dataUrl, 'PNG', marginX + cardPadX, afterPhotoY + cardPadY + issueLbl.heightMm + 0.5, innerTextW, issueVal.heightMm);
+
+            const recTopY = afterPhotoY + fixedBoxH + cardGap;
+            drawRoundedCard(doc, marginX, recTopY, contentW, fixedBoxH, 2.5, recBgRgb, recBorderRgb);
+            doc.addImage(recLbl.dataUrl, 'PNG', marginX + cardPadX, recTopY + cardPadY, innerTextW, recLbl.heightMm);
+            doc.addImage(recVal.dataUrl, 'PNG', marginX + cardPadX, recTopY + cardPadY + recLbl.heightMm + 0.5, innerTextW, recVal.heightMm);
+          }
+
+          const safeName = (state.projectName || 'Lighting_Inspection_Report').replace(/[^\w\u4e00-\u9fa5\-]+/g, '_');
+          doc.save(`${safeName}_${state.date || 'report'}_A4L.pdf`);
+          showToast('A4 橫向顧問簡報 PDF 已匯出');
+        } catch (err) {
+          console.error(err);
+          showToast('PDF 匯出發生錯誤：' + (err && err.message ? err.message : String(err)));
+        }
+      });
+
+      // ===== 綁定全域表單事件 =====
+      document.getElementById('projectName').addEventListener('input', (e) => { state.projectName = e.target.value; saveState(); });
+      document.getElementById('inspectionDate').addEventListener('input', (e) => { state.date = e.target.value; saveState(); });
+      document.getElementById('projectLocation').addEventListener('input', (e) => { state.location = e.target.value; saveState(); });
+      document.getElementById('preparedBy').addEventListener('input', (e) => { state.preparedBy = e.target.value; saveState(); });
+
+      document.querySelectorAll('#recColorSwatches .swatch').forEach((sw) => {
+        sw.addEventListener('click', () => {
+          state.recBgHex = sw.dataset.bg;
+          state.recBorderHex = sw.dataset.border;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('recCustomColor').addEventListener('input', (e) => {
+        state.recBgHex = e.target.value;
+        state.recBorderHex = '#cbd5e1';
+        saveState();
+        render();
+      });
+
+      const basePlanInput = document.getElementById('basePlanInput');
+      document.getElementById('btnUploadPlan').addEventListener('click', () => basePlanInput.click());
+      basePlanInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        showToast('載入平面圖中...');
+        try {
+          state.basePlan = await fileToSupportedDataUrl(file);
+          state.observations.forEach((o) => {
+            o.planTransform = { x: 0, y: 0, scale: 1, fitted: false };
+          });
+          saveState();
+          render();
+          showToast('平面圖已載入');
+        } catch (err) {
+          console.error(err);
+          showToast('平面圖讀取失敗');
+        }
+        basePlanInput.value = '';
+      });
+
+      document.getElementById('btnClearPlan').addEventListener('click', () => {
+        state.basePlan = null;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnAddObs').addEventListener('click', () => {
+        state.observations.push(createDefaultObservation());
+        saveState();
+        render();
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        if (!confirm('確定要清空所有資料與照片並重新開始嗎？')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        state = {
+          projectName: '',
+          date: new Date().toISOString().slice(0, 10),
+          location: '',
+          preparedBy: '',
+          recBgHex: '#f8fafc',
+          recBorderHex: '#bfdbfe',
+          basePlan: null,
+          observations: [createDefaultObservation()]
+        };
+        saveState();
+        render();
+        showToast('已清空重設');
+      });
+
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
+```[cite: 3]
+
+*(提醒：`./logo.jpg` 必須透過網頁伺服器／Netlify 跟這份 HTML 放在同一個資料夾，且檔名小寫 `logo.jpg` 要完全一致；若本機直接用 `file://` 開啟，瀏覽器有時會擋 `fetch('./logo.jpg')`，部署後即可正常抓到。)*
