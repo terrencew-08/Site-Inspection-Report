@@ -384,9 +384,11 @@
   <header>
     <h1>Lighting Inspection Report</h1>
     <div class="header-actions">
+      <button type="button" class="btn-light btn-sm" id="btnSnapOnly">只拍照存檔</button>
       <button type="button" class="btn-light btn-sm" id="btnResetAll">清空重設</button>
     </div>
   </header>
+  <input type="file" id="snapOnlyInput" class="hidden-input" accept="image/*" capture="environment" />
 
   <main>
     <!-- 專案基本資料與 PDF 樣式設定 -->
@@ -477,6 +479,44 @@
         el._timer = setTimeout(() => el.classList.remove('show'), 2400);
       }
 
+      async function savePhotoToAlbum(dataUrlOrBlob, filename = 'site_photo.jpg') {
+        try {
+          let blob;
+          if (typeof dataUrlOrBlob === 'string') {
+            const res = await fetch(dataUrlOrBlob);
+            blob = await res.blob();
+          } else {
+            blob = dataUrlOrBlob;
+          }
+
+          const cleanName = filename.replace(/\.\w+$/, '') + '.jpg';
+          const file = new File([blob], cleanName, { type: 'image/jpeg' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: cleanName
+            });
+            showToast('已開啟儲存／分享選單');
+            return;
+          }
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = cleanName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('已下載照片');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          console.error(err);
+          showToast('儲存照片失敗');
+        }
+      }
+
       function hexToRgb(hex) {
         const clean = (hex || '#f8fafc').replace('#', '');
         const full = clean.length === 3
@@ -486,7 +526,6 @@
         return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
       }
 
-      // 相容舊資料：若 photos 裡是字串就轉成 { src, transform }
       function normalizePhotoItem(item) {
         if (typeof item === 'string') {
           return { src: item, transform: { x: 0, y: 0, scale: 1, fitted: false } };
@@ -841,7 +880,6 @@
           inpIssue.addEventListener('input', (e) => { obs.issue = e.target.value; saveState(); });
           inpRemark.addEventListener('input', (e) => { obs.remark = e.target.value; saveState(); });
 
-          // 刪除 Observation
           card.querySelector('.btn-del-obs').addEventListener('click', () => {
             if (state.observations.length <= 1) {
               state.observations = [createDefaultObservation()];
@@ -852,20 +890,21 @@
             render();
           });
 
-          // 相片與 PDF 匯入
           const photoInput = card.querySelector('.inp-photo-file');
           card.querySelector('.btn-add-photo').addEventListener('click', () => photoInput.click());
           photoInput.addEventListener('change', async (e) => {
             const files = Array.from(e.target.files || []);
             if (!files.length) return;
             showToast('處理檔案中...');
-            for (const f of files) {
+            for (let i = 0; i < files.length; i++) {
+              const f = files[i];
               try {
                 const dataUrl = await fileToSupportedDataUrl(f);
                 obs.photos.push({
                   src: dataUrl,
                   transform: { x: 0, y: 0, scale: 1, fitted: false }
                 });
+                await savePhotoToAlbum(dataUrl, `obs_${idx + 1}_${Date.now()}_${i + 1}.jpg`);
               } catch (err) {
                 console.error(err);
                 showToast(`無法讀取：${f.name}`);
@@ -877,7 +916,6 @@
             showToast('相片已加入');
           });
 
-          // Site Photos 列表（每張皆支援拖曳/縮放與重設）
           const photoListEl = card.querySelector('.photo-items-list');
           obs.photos.forEach((pItem, pIdx) => {
             const itemBox = document.createElement('div');
@@ -886,6 +924,7 @@
               <div class="photo-card-top">
                 <span>PHOTO ${pIdx + 1}</span>
                 <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn-outline btn-sm btn-save-photo">存到相簿</button>
                   <button type="button" class="btn-outline btn-sm btn-reset-photo">重設視角</button>
                   <button type="button" class="btn-danger btn-sm btn-del-photo">移除</button>
                 </div>
@@ -898,6 +937,10 @@
             const pVp = itemBox.querySelector('.photo-viewport');
             const pImg = pVp.querySelector('img');
             const ctrl = bindPanZoomGestures(pVp, pImg, pItem.transform, { fitMode: 'contain' });
+
+            itemBox.querySelector('.btn-save-photo').addEventListener('click', () => {
+              savePhotoToAlbum(pItem.src, `obs_${idx + 1}_photo_${pIdx + 1}.jpg`);
+            });
 
             itemBox.querySelector('.btn-reset-photo').addEventListener('click', () => {
               pItem.transform.fitted = false;
@@ -916,7 +959,6 @@
             photoListEl.appendChild(itemBox);
           });
 
-          // Key Plan 視角手勢
           if (state.basePlan) {
             const vp = card.querySelector('.plan-viewport');
             const img = vp.querySelector('img');
@@ -930,7 +972,6 @@
             });
           }
 
-          // 自訂欄位（預設含 Recommendation）
           const cfList = card.querySelector('.custom-fields-list');
           (obs.customFields || []).forEach((cf, cIdx) => {
             const row = document.createElement('div');
@@ -1050,98 +1091,96 @@
         };
       }
 
-     // 圓角裁切＋細邊框繪製相片（嚴格等比例不變形，支援使用者拖曳縮放 transform）
-function drawFittedPhoto(doc, dataUrl, boxX, boxY, boxW, boxH, options = {}) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const pxPerMm = 6.5;
-      const cw = Math.max(20, Math.round(boxW * pxPerMm));
-      const ch = Math.max(20, Math.round(boxH * pxPerMm));
-      const radiusPx = Math.round((options.radiusMm ?? 2.2) * pxPerMm);
+      function drawFittedPhoto(doc, dataUrl, boxX, boxY, boxW, boxH, options = {}) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const pxPerMm = 6.5;
+            const cw = Math.max(20, Math.round(boxW * pxPerMm));
+            const ch = Math.max(20, Math.round(boxH * pxPerMm));
+            const radiusPx = Math.round((options.radiusMm ?? 2.2) * pxPerMm);
 
-      const canvas = document.createElement('canvas');
-      canvas.width = cw;
-      canvas.height = ch;
-      const ctx = canvas.getContext('2d');
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
 
-      ctx.fillStyle = '#ffffff';
-      roundRectPath(ctx, 0, 0, cw, ch, radiusPx);
-      ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            roundRectPath(ctx, 0, 0, cw, ch, radiusPx);
+            ctx.fill();
 
-      ctx.save();
-      roundRectPath(ctx, 0, 0, cw, ch, radiusPx);
-      ctx.clip();
+            ctx.save();
+            roundRectPath(ctx, 0, 0, cw, ch, radiusPx);
+            ctx.clip();
 
-      const t = options.transform;
-      if (t && t.fitted && Number.isFinite(t.scale) && img.width > 0 && img.height > 0) {
-        const refW = options.refViewportW || 340;
-        const refH = options.refViewportH || 220;
-        const refFitScale = Math.min(refW / img.width, refH / img.height) || 1;
-        const userZoom = t.scale / refFitScale;
+            const t = options.transform;
+            if (t && t.fitted && Number.isFinite(t.scale) && img.width > 0 && img.height > 0) {
+              const refW = options.refViewportW || 340;
+              const refH = options.refViewportH || 220;
+              const refFitScale = Math.min(refW / img.width, refH / img.height) || 1;
+              const userZoom = t.scale / refFitScale;
 
-        const boxFitScale = Math.min(cw / img.width, ch / img.height);
-        const finalImgScale = boxFitScale * userZoom;
+              const boxFitScale = Math.min(cw / img.width, ch / img.height);
+              const finalImgScale = boxFitScale * userZoom;
 
-        const baseDrawW = img.width * boxFitScale;
-        const baseDrawH = img.height * boxFitScale;
-        const baseX = (cw - baseDrawW) / 2;
-        const baseY = (ch - baseDrawH) / 2;
+              const baseDrawW = img.width * boxFitScale;
+              const baseDrawH = img.height * boxFitScale;
+              const baseX = (cw - baseDrawW) / 2;
+              const baseY = (ch - baseDrawH) / 2;
 
-        const panX = (t.x - (refW - img.width * t.scale) / 2) * (cw / refW);
-        const panY = (t.y - (refH - img.height * t.scale) / 2) * (ch / refH);
+              const panX = (t.x - (refW - img.width * t.scale) / 2) * (cw / refW);
+              const panY = (t.y - (refH - img.height * t.scale) / 2) * (ch / refH);
 
-        const drawW = img.width * finalImgScale;
-        const drawH = img.height * finalImgScale;
-        const drawX = baseX + (baseDrawW - drawW) / 2 + panX;
-        const drawY = baseY + (baseDrawH - drawH) / 2 + panY;
+              const drawW = img.width * finalImgScale;
+              const drawH = img.height * finalImgScale;
+              const drawX = baseX + (baseDrawW - drawW) / 2 + panX;
+              const drawY = baseY + (baseDrawH - drawH) / 2 + panY;
 
-        ctx.drawImage(img, drawX, drawY, drawW, drawH);
-      } else {
-        const imgRatio = img.width / img.height;
-        const boxRatio = cw / ch;
-        let drawW, drawH, drawX, drawY;
+              ctx.drawImage(img, drawX, drawY, drawW, drawH);
+            } else {
+              const imgRatio = img.width / img.height;
+              const boxRatio = cw / ch;
+              let drawW, drawH, drawX, drawY;
 
-        if (options.fit === 'cover') {
-          if (imgRatio > boxRatio) {
-            drawH = ch;
-            drawW = ch * imgRatio;
-          } else {
-            drawW = cw;
-            drawH = cw / imgRatio;
-          }
-        } else {
-          if (imgRatio > boxRatio) {
-            drawW = cw;
-            drawH = cw / imgRatio;
-          } else {
-            drawH = ch;
-            drawW = ch * imgRatio;
-          }
-        }
-        drawX = (cw - drawW) / 2;
-        drawY = (ch - drawH) / 2;
-        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+              if (options.fit === 'cover') {
+                if (imgRatio > boxRatio) {
+                  drawH = ch;
+                  drawW = ch * imgRatio;
+                } else {
+                  drawW = cw;
+                  drawH = cw / imgRatio;
+                }
+              } else {
+                if (imgRatio > boxRatio) {
+                  drawW = cw;
+                  drawH = cw / imgRatio;
+                } else {
+                  drawH = ch;
+                  drawW = ch * imgRatio;
+                }
+              }
+              drawX = (cw - drawW) / 2;
+              drawY = (ch - drawH) / 2;
+              ctx.drawImage(img, drawX, drawY, drawW, drawH);
+            }
+            ctx.restore();
+
+            if (options.border !== false) {
+              ctx.strokeStyle = options.borderColor || '#cbd5e1';
+              ctx.lineWidth = Math.max(1.5, Math.round(0.28 * pxPerMm));
+              roundRectPath(ctx, 1, 1, cw - 2, ch - 2, radiusPx);
+              ctx.stroke();
+            }
+
+            const jpgUrl = canvas.toDataURL('image/jpeg', 0.75);
+            doc.addImage(jpgUrl, 'JPEG', boxX, boxY, boxW, boxH);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = dataUrl;
+        });
       }
-      ctx.restore();
 
-      if (options.border !== false) {
-        ctx.strokeStyle = options.borderColor || '#cbd5e1';
-        ctx.lineWidth = Math.max(1.5, Math.round(0.28 * pxPerMm));
-        roundRectPath(ctx, 1, 1, cw - 2, ch - 2, radiusPx);
-        ctx.stroke();
-      }
-
-      const jpgUrl = canvas.toDataURL('image/jpeg', 0.75);
-      doc.addImage(jpgUrl, 'JPEG', boxX, boxY, boxW, boxH);
-      resolve();
-    };
-    img.onerror = () => resolve();
-    img.src = dataUrl;
-  });
-}
-
-      // 依手勢縮放位置裁切 Key Plan 快照
       function renderBasePlanSnapshot(basePlanUrl, transform) {
         return new Promise((resolve) => {
           if (!basePlanUrl) return resolve(null);
@@ -1247,7 +1286,6 @@ function drawFittedPhoto(doc, dataUrl, boxX, boxY, boxW, boxH, options = {}) {
             const p = state.observations[i];
             const photos = (p.photos || []).map(normalizePhotoItem).slice(0, 4);
 
-            // 1. 頂部標題區塊
             const projLine = [state.projectName, state.location, state.date].filter(Boolean).join('  |  ');
             const metaBlock = renderSlideTextBlock(
               projLine || 'LIGHTING SITE INSPECTION REPORT',
@@ -1275,7 +1313,6 @@ function drawFittedPhoto(doc, dataUrl, boxX, boxY, boxW, boxH, options = {}) {
             const subY = titleY + titleBlock.heightMm + 1.0;
             doc.addImage(subBlock.dataUrl, 'PNG', marginX, subY, headerLeftW, subBlock.heightMm);
 
-            // 2. 右上角獨立 KEY PLAN（無外框）與同資料夾 LOGO
             let headerBottomY = subY + subBlock.heightMm + 2.5;
             if (hasBasePlan) {
               const kpTitle = renderSlideTextBlock('KEY PLAN', keyPlanW, 7.5, {
@@ -1306,64 +1343,62 @@ function drawFittedPhoto(doc, dataUrl, boxX, boxY, boxW, boxH, options = {}) {
               headerBottomY = Math.max(headerBottomY, topY + logoH + 2.5);
             }
 
-           // 3. 現場相片區域（1張置中不變形、2張並排、3張橫向並排、4張 2x2）
-const photoFrameY = headerBottomY;
-const photoFrameH = 114;
-const photoGap = 2.6;
+            const photoFrameY = headerBottomY;
+            const photoFrameH = 114;
+            const photoGap = 2.6;
 
-if (photos.length === 0) {
-  drawRoundedCard(doc, marginX, photoFrameY, contentW, photoFrameH, 2.5, [248, 250, 252], [203, 213, 225]);
-  const emptyTxt = renderSlideTextBlock('No Site Photos Attached', contentW, 10, {
-    color: '#94a3b8',
-    maxLines: 1
-  });
-  doc.addImage(emptyTxt.dataUrl, 'PNG', marginX + 6, photoFrameY + photoFrameH / 2 - 2, contentW - 12, emptyTxt.heightMm);
-} else if (photos.length === 1) {
-  await drawFittedPhoto(doc, photos[0].src, marginX, photoFrameY, contentW, photoFrameH, {
-    fit: 'contain',
-    radiusMm: 2.5,
-    border: true,
-    transform: photos[0].transform
-  });
-} else if (photos.length === 2) {
-  const cellW = (contentW - photoGap) / 2;
-  for (let k = 0; k < 2; k++) {
-    await drawFittedPhoto(doc, photos[k].src, marginX + k * (cellW + photoGap), photoFrameY, cellW, photoFrameH, {
-      fit: 'contain',
-      radiusMm: 2.5,
-      border: true,
-      transform: photos[k].transform
-    });
-  }
-} else if (photos.length === 3) {
-  const cellW = (contentW - photoGap * 2) / 3;
-  for (let k = 0; k < 3; k++) {
-    await drawFittedPhoto(doc, photos[k].src, marginX + k * (cellW + photoGap), photoFrameY, cellW, photoFrameH, {
-      fit: 'contain',
-      radiusMm: 2.5,
-      border: true,
-      transform: photos[k].transform
-    });
-  }
-} else {
-  const cellW = (contentW - photoGap) / 2;
-  const cellH = (photoFrameH - photoGap) / 2;
-  for (let k = 0; k < 4; k++) {
-    const col = k % 2;
-    const row = Math.floor(k / 2);
-    await drawFittedPhoto(
-      doc,
-      photos[k].src,
-      marginX + col * (cellW + photoGap),
-      photoFrameY + row * (cellH + photoGap),
-      cellW,
-      cellH,
-      { fit: 'contain', radiusMm: 2.5, border: true, transform: photos[k].transform }
-    );
-  }
-}
+            if (photos.length === 0) {
+              drawRoundedCard(doc, marginX, photoFrameY, contentW, photoFrameH, 2.5, [248, 250, 252], [203, 213, 225]);
+              const emptyTxt = renderSlideTextBlock('No Site Photos Attached', contentW, 10, {
+                color: '#94a3b8',
+                maxLines: 1
+              });
+              doc.addImage(emptyTxt.dataUrl, 'PNG', marginX + 6, photoFrameY + photoFrameH / 2 - 2, contentW - 12, emptyTxt.heightMm);
+            } else if (photos.length === 1) {
+              await drawFittedPhoto(doc, photos[0].src, marginX, photoFrameY, contentW, photoFrameH, {
+                fit: 'contain',
+                radiusMm: 2.5,
+                border: true,
+                transform: photos[0].transform
+              });
+            } else if (photos.length === 2) {
+              const cellW = (contentW - photoGap) / 2;
+              for (let k = 0; k < 2; k++) {
+                await drawFittedPhoto(doc, photos[k].src, marginX + k * (cellW + photoGap), photoFrameY, cellW, photoFrameH, {
+                  fit: 'contain',
+                  radiusMm: 2.5,
+                  border: true,
+                  transform: photos[k].transform
+                });
+              }
+            } else if (photos.length === 3) {
+              const cellW = (contentW - photoGap * 2) / 3;
+              for (let k = 0; k < 3; k++) {
+                await drawFittedPhoto(doc, photos[k].src, marginX + k * (cellW + photoGap), photoFrameY, cellW, photoFrameH, {
+                  fit: 'contain',
+                  radiusMm: 2.5,
+                  border: true,
+                  transform: photos[k].transform
+                });
+              }
+            } else {
+              const cellW = (contentW - photoGap) / 2;
+              const cellH = (photoFrameH - photoGap) / 2;
+              for (let k = 0; k < 4; k++) {
+                const col = k % 2;
+                const row = Math.floor(k / 2);
+                await drawFittedPhoto(
+                  doc,
+                  photos[k].src,
+                  marginX + col * (cellW + photoGap),
+                  photoFrameY + row * (cellH + photoGap),
+                  cellW,
+                  cellH,
+                  { fit: 'contain', radiusMm: 2.5, border: true, transform: photos[k].transform }
+                );
+              }
+            }
 
-            // 4. ISSUE 與 RECOMMENDATION 卡片
             const recFields = (p.customFields || []).filter(
               (cf) => /recommend/i.test(cf.label) || /建議/.test(cf.label)
             );
@@ -1433,6 +1468,26 @@ if (photos.length === 0) {
         } catch (err) {
           console.error(err);
           showToast('PDF 匯出發生錯誤：' + (err && err.message ? err.message : String(err)));
+        }
+      });
+
+      // ===== 只拍照存檔（不放進報告） =====
+      const snapOnlyInput = document.getElementById('snapOnlyInput');
+      document.getElementById('btnSnapOnly').addEventListener('click', () => {
+        snapOnlyInput.click();
+      });
+
+      snapOnlyInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        snapOnlyInput.value = '';
+        if (!file) return;
+        showToast('處理照片中...');
+        try {
+          const dataUrl = await compressImageFile(file, 1600, 0.88);
+          await savePhotoToAlbum(dataUrl, `snap_${Date.now()}.jpg`);
+        } catch (err) {
+          console.error(err);
+          showToast('拍照存檔失敗');
         }
       });
 
@@ -1516,6 +1571,3 @@ if (photos.length === 0) {
   </script>
 </body>
 </html>
-```[cite: 3]
-
-*(提醒：`./logo.jpg` 必須透過網頁伺服器／Netlify 跟這份 HTML 放在同一個資料夾，且檔名小寫 `logo.jpg` 要完全一致；若本機直接用 `file://` 開啟，瀏覽器有時會擋 `fetch('./logo.jpg')`，部署後即可正常抓到。)*
